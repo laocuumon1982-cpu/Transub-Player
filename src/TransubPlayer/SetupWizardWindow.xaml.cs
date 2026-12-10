@@ -76,6 +76,7 @@ public partial class SetupWizardWindow : Window
             new LabeledOption(Loc.Get("Settings.TranslateTarget.En"), TranslateTargets.En),
             new LabeledOption(Loc.Get("Settings.TranslateTarget.Ja"), TranslateTargets.Ja),
             new LabeledOption(Loc.Get("Settings.TranslateTarget.Ko"), TranslateTargets.Ko),
+            new LabeledOption(Loc.Get("Settings.TranslateTarget.Vi"), TranslateTargets.Vi),
         };
         TranslateTargetBox.DisplayMemberPath = nameof(LabeledOption.Label);
         TranslateTargetBox.SelectedValuePath = nameof(LabeledOption.Value);

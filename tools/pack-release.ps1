@@ -13,6 +13,8 @@ param(
     [switch]$SkipNativePrep,
     [switch]$FrameworkDependent,
     [switch]$SkipZip,
+    # Build from the public OSS tree only (no private release-only/ overlay: no live-cam / AV lexicon).
+    [switch]$OssBuild,
     [string]$Configuration = "Release",
     [string]$Runtime = "win-x64"
 )
@@ -423,7 +425,11 @@ function Assert-OssClean {
 
 Assert-Dotnet
 Assert-OssClean
-Assert-ReleaseOverlay
+if ($OssBuild) {
+    Write-Host "OSS build: skipping release-only overlay (live-cam / AV lexicon not included)"
+} else {
+    Assert-ReleaseOverlay
+}
 Ensure-DomainPack
 Assert-LocPacks
 Ensure-Native

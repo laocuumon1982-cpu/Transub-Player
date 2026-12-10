@@ -40,8 +40,8 @@ public sealed class AppSettings
     public string SubtitleMode { get; set; } = "zh";
     /// <summary>Incremental preview MT via local translation model. Default on; falls back to source if llama-server is down.</summary>
     public bool TranslateEnabled { get; set; } = true;
-    /// <summary>Preview translation language: zh (default) | zh-Hant | en | es | ja | ko.</summary>
-    public string TranslateTarget { get; set; } = TranslateTargets.Zh;
+    /// <summary>Preview translation language: vi (default in this build) | zh | zh-Hant | en | es | ja | ko.</summary>
+    public string TranslateTarget { get; set; } = TranslateTargets.Vi;
     /// <summary>
     /// Local MT GGUF preference: <c>translategemma-4b-q4</c> (default) or <c>murasaki-4b-iq4xs</c>.
     /// </summary>
@@ -321,7 +321,8 @@ public sealed class AppSettings
     /// <summary>Update mirror: auto (region) | github | gitcode.</summary>
     public string UpdateSource { get; set; } = AppUpdateEndpoints.Auto;
     /// <summary>When true, quietly check for a newer build on startup (throttled by <see cref="UpdateCheckFrequency"/>). Default on.</summary>
-    public bool CheckUpdatesOnStartup { get; set; } = true;
+    // Vietnamese fork: no startup update prompt (upstream updates would replace this build).
+    public bool CheckUpdatesOnStartup { get; set; }
     /// <summary>Startup check cadence: daily | weekly | monthly. Default weekly.</summary>
     public string UpdateCheckFrequency { get; set; } = UpdateCheckFrequencies.Weekly;
     /// <summary>ISO-8601 UTC of last successful or attempted update check.</summary>
@@ -447,6 +448,27 @@ public sealed class AppSettings
         return fresh;
     }
 
+    private const string QuietViMigrationId = "vi-quiet-defaults-2";
+
+    /// <summary>
+    /// Vietnamese fork defaults: translate every video to Vietnamese, translation-only subtitles,
+    /// no first-run wizard, no tip / offer popups, no startup update prompt.
+    /// </summary>
+    private static void ApplyQuietVietnameseDefaults(AppSettings settings)
+    {
+        settings.TranslateTarget = TranslateTargets.Vi;
+        settings.TranslateEnabled = true;
+        settings.AutoStartPreview = true;
+        settings.SubtitleMode = "zh";
+        settings.CheckUpdatesOnStartup = false;
+        settings.DismissedTips ??= [];
+        foreach (var id in UserTips.AllIds.Append(QuietViMigrationId))
+        {
+            if (settings.DismissedTips.All(t => !string.Equals(t, id, StringComparison.OrdinalIgnoreCase)))
+                settings.DismissedTips.Add(id);
+        }
+    }
+
     /// <summary>First-run defaults: UI follows OS; HF mirror follows region; MT target follows UI.</summary>
     private static AppSettings FreshDefaults()
     {
@@ -456,7 +478,8 @@ public sealed class AppSettings
             HfEndpoint = HfEndpoints.Default(),
             TenVadEnabled = TenVadDefaults.RecommendEnabled(),
         };
-        settings.TranslateTarget = TranslateTargets.FromUiLanguage(settings.UiLanguage);
+        settings.TranslateTarget = TranslateTargets.Vi;
+        ApplyQuietVietnameseDefaults(settings);
         try { PlayerLog.WriteEngine(TenVadDefaults.DescribeForLog()); }
         catch { /* ignore */ }
         return settings;
@@ -618,6 +641,11 @@ public sealed class AppSettings
                     settings.DismissedTips.Add("update-startup-optin-16");
                 }
             }
+
+            // Vietnamese fork: once per settings file, switch to Vietnamese subs + no prompts.
+            settings.DismissedTips ??= [];
+            if (settings.DismissedTips.All(t => !string.Equals(t, QuietViMigrationId, StringComparison.OrdinalIgnoreCase)))
+                ApplyQuietVietnameseDefaults(settings);
 
             if (!root.TryGetProperty("sourceLanguage", out _)
                 && root.TryGetProperty("presetId", out var presetEl)

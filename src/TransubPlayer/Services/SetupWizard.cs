@@ -5,6 +5,12 @@ namespace TransubPlayer.Services;
 /// <summary>First-run mpv / ASR model / translation setup.</summary>
 internal static class SetupWizard
 {
+    /// <summary>
+    /// Serialises silent installs (startup auto-install, open-path model fetch, preset gaps)
+    /// so two paths never download the same model file at once.
+    /// </summary>
+    public static readonly SemaphoreSlim InstallGate = new(1, 1);
+
     public static bool ShouldShow(AppSettings settings)
     {
         if (!UserTips.ShouldShow(settings, UserTips.SetupWizard))

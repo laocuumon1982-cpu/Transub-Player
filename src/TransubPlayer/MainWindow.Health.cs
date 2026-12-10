@@ -52,31 +52,15 @@ public partial class MainWindow
         OpenSettings(SettingsWindow.TabModels);
     }
 
-    private async Task<bool?> OfferEnglishSourceChoiceAsync()
-    {
-        var result = await Dispatcher.InvokeAsync(() => MessageBox.Show(
-            this,
-            Loc.Get("Main.EnSource.Offer"),
-            "Transub Player",
-            MessageBoxButton.YesNoCancel,
-            MessageBoxImage.Question));
-        return result switch
-        {
-            MessageBoxResult.Yes => true,
-            MessageBoxResult.No => false,
-            _ => null,
-        };
-    }
+    // Vietnamese fork: no questions — always translate (install MT if needed), always allow model download.
+    private Task<bool?> OfferEnglishSourceChoiceAsync() => Task.FromResult<bool?>(true);
 
     private async Task<bool> ConfirmAsrModelDownloadAsync()
     {
-        var result = await Dispatcher.InvokeAsync(() => MessageBox.Show(
-            this,
-            Loc.Get("Main.AsrDownload.Confirm"),
-            "Transub Player",
-            MessageBoxButton.YesNo,
-            MessageBoxImage.Question));
-        return result == MessageBoxResult.Yes;
+        // Wait for any silent startup install of the same model, then let the open path continue.
+        await SetupWizard.InstallGate.WaitAsync().ConfigureAwait(false);
+        SetupWizard.InstallGate.Release();
+        return true;
     }
 
     private void ShortcutsHelp_Click(object sender, RoutedEventArgs e)

@@ -17,6 +17,14 @@ internal static class UserTips
     public const string ShiftAppendPlaylist = "shift-append-playlist";
     public const string ExternalSubHint = "external-sub-hint";
 
+    /// <summary>Every tip / offer id (the Vietnamese fork pre-dismisses all of them).</summary>
+    public static readonly string[] AllIds =
+    [
+        LagMentalModel, OfferWaitFirstZh, StartupChecklist, SetupWizard, QualityHandoff, SubDelayHint,
+        FrontierLegend, FrontierLegendEn, FrontierLegendToEn, OfferEnglishSource, TranslateTargetEn,
+        ShiftAppendPlaylist, ExternalSubHint,
+    ];
+
     public static bool ShouldShow(AppSettings settings, string id)
     {
         if (string.IsNullOrWhiteSpace(id)) return false;

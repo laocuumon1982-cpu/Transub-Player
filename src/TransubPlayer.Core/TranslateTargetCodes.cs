@@ -12,8 +12,9 @@ public static class TranslateTargetCodes
     public const string Es = "es";
     public const string Ja = "ja";
     public const string Ko = "ko";
+    public const string Vi = "vi";
 
-    public static readonly string[] All = [Zh, ZhHant, En, Es, Ja, Ko];
+    public static readonly string[] All = [Zh, ZhHant, En, Es, Ja, Ko, Vi];
 
     public static string Normalize(string? raw)
     {
@@ -26,6 +27,7 @@ public static class TranslateTargetCodes
             Es or "spa" or "esp" or "spanish" or "español" or "espanol" => Es,
             Ja or "jp" or "japanese" => Ja,
             Ko or "kr" or "korean" => Ko,
+            Vi or "vie" or "vn" or "vi-vn" or "vi_vn" or "vietnamese" or "tiếng việt" or "tieng viet" => Vi,
             "zh-hant" or "zh-tw" or "zh-hk" or "zh-mo" or "zht" or "hant"
                 or "traditional" or "traditional-chinese" or "zh_hant" or "zh_tw" => ZhHant,
             Zh or "cn" or "zh-cn" or "zh-hans" or "zh_hans" or "zh_cn"
@@ -42,6 +44,7 @@ public static class TranslateTargetCodes
         Es => Es,
         Ja => Ja,
         Ko => Ko,
+        Vi => Vi,
         _ => Zh,
     };
 }

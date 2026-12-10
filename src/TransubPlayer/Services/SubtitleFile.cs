@@ -206,6 +206,35 @@ internal static class SubtitleFile
         return list.Count > 0 ? list[0].Path : null;
     }
 
+    /// <summary>
+    /// Sidecar to auto-load instead of live ASR + MT. When translating to Vietnamese only a
+    /// Vietnamese sidecar counts, so an English / other-language .srt still gets translated.
+    /// </summary>
+    public static string? FindAutoSidecar(string mediaPath, AppSettings settings)
+    {
+        if (!settings.TranslateEnabled || !TranslateTargets.IsVietnamese(settings))
+            return FindExistingSubtitle(mediaPath);
+        foreach (var s in FindAllExistingSidecars(mediaPath))
+        {
+            if (IsVietnameseTag(s.Tag))
+                return s.Path;
+        }
+        return null;
+    }
+
+    private static bool IsVietnameseTag(string? tag)
+    {
+        var raw = (tag ?? "").Trim();
+        if (raw.Length == 0) return false;
+        var t = raw.ToLowerInvariant().Replace('_', '-');
+        if (t is "vi" or "vie" or "vn" or "viet" or "vietnamese" or "vietsub" or "tiengviet" or "tieng-viet")
+            return true;
+        if (t.StartsWith("vi-", StringComparison.Ordinal) || t.StartsWith("vie-", StringComparison.Ordinal))
+            return true;
+        return raw.Contains("việt", StringComparison.OrdinalIgnoreCase)
+            || raw.Contains("viet", StringComparison.OrdinalIgnoreCase);
+    }
+
     // Short-lived per-directory listing so playlist badges / multi-sidecar UI do not
     // EnumerateFiles the whole folder on every chrome tick or per-row check.
     private static readonly object DirListCacheLock = new();
@@ -438,7 +467,7 @@ internal static class SubtitleFile
         if (t is "forced" or "sdh" or "cc" or "hi" or "default" or "bilingual" or "dual")
             return true;
         if (t is "chs" or "cht" or "chi" or "cn" or "tw" or "sc" or "tc"
-            or "en" or "eng" or "es" or "spa" or "esp" or "ja" or "jp" or "jpn" or "ko" or "kor" or "zh")
+            or "en" or "eng" or "es" or "spa" or "esp" or "ja" or "jp" or "jpn" or "ko" or "kor" or "vi" or "vie" or "zh")
             return true;
         if (t.StartsWith("zh", StringComparison.Ordinal)) return true;
         if (rest.Contains('中', StringComparison.Ordinal)

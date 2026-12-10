@@ -16,6 +16,7 @@ internal static class TranslateTargets
     public const string Es = TranslateTargetCodes.Es;
     public const string Ja = TranslateTargetCodes.Ja;
     public const string Ko = TranslateTargetCodes.Ko;
+    public const string Vi = TranslateTargetCodes.Vi;
 
     public static readonly string[] All = TranslateTargetCodes.All;
 
@@ -33,6 +34,7 @@ internal static class TranslateTargets
     public static bool IsTraditionalChinese(string? target) => Normalize(target) == ZhHant;
     public static bool IsJapanese(string? target) => Normalize(target) == Ja;
     public static bool IsKorean(string? target) => Normalize(target) == Ko;
+    public static bool IsVietnamese(string? target) => Normalize(target) == Vi;
 
     public static bool IsEnglish(AppSettings settings) => IsEnglish(settings.TranslateTarget);
     public static bool IsSpanish(AppSettings settings) => IsSpanish(settings.TranslateTarget);
@@ -41,6 +43,7 @@ internal static class TranslateTargets
     public static bool IsTraditionalChinese(AppSettings settings) => IsTraditionalChinese(settings.TranslateTarget);
     public static bool IsJapanese(AppSettings settings) => IsJapanese(settings.TranslateTarget);
     public static bool IsKorean(AppSettings settings) => IsKorean(settings.TranslateTarget);
+    public static bool IsVietnamese(AppSettings settings) => IsVietnamese(settings.TranslateTarget);
 
     /// <summary>Sidecar / cache filename segment — delegates to Core.</summary>
     public static string FileSuffix(string? target) => TranslateTargetCodes.FileSuffix(target);
@@ -51,6 +54,7 @@ internal static class TranslateTargets
         Es => "Spanish",
         Ja => "Japanese",
         Ko => "Korean",
+        Vi => "Vietnamese",
         ZhHant => "Traditional Chinese",
         _ => "Simplified Chinese",
     };
@@ -61,6 +65,7 @@ internal static class TranslateTargets
         Es => "西班牙语",
         Ja => "日语",
         Ko => "韩语",
+        Vi => "越南语",
         ZhHant => "繁体中文",
         _ => "简体中文",
     };
@@ -71,19 +76,8 @@ internal static class TranslateTargets
     /// </summary>
     public static string FromUiLanguage(string? uiLanguagePreference)
     {
-        var tag = UiLanguages.Resolve(uiLanguagePreference);
-        if (tag.StartsWith("en", StringComparison.OrdinalIgnoreCase))
-            return En;
-        if (tag.StartsWith("es", StringComparison.OrdinalIgnoreCase))
-            return Es;
-        if (tag.StartsWith("ja", StringComparison.OrdinalIgnoreCase))
-            return Ja;
-        if (tag.StartsWith("ko", StringComparison.OrdinalIgnoreCase))
-            return Ko;
-        if (tag.StartsWith("zh-Hant", StringComparison.OrdinalIgnoreCase)
-            || tag.StartsWith("zh-TW", StringComparison.OrdinalIgnoreCase)
-            || tag.StartsWith("zh-HK", StringComparison.OrdinalIgnoreCase))
-            return ZhHant;
-        return Zh;
+        // Vietnamese build: the translation target defaults to Vietnamese whatever the UI language.
+        _ = uiLanguagePreference;
+        return Vi;
     }
 }

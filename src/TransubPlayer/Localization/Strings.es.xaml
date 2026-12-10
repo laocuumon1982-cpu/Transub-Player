@@ -1160,6 +1160,7 @@ mejora de imagen E · calidad de stream Q · velocidad [ / ] · pantalla complet
     <sys:String x:Key="Str.Settings.TranslateTarget.Es">Español</sys:String>
     <sys:String x:Key="Str.Settings.TranslateTarget.Ja">Japonés</sys:String>
     <sys:String x:Key="Str.Settings.TranslateTarget.Ko">Coreano</sys:String>
+    <sys:String x:Key="Str.Settings.TranslateTarget.Vi">Vietnamita</sys:String>
     <!-- Control-bar short labels (closed + dropdown) -->
     <sys:String x:Key="Str.Settings.TranslateTarget.Short.Zh">SC</sys:String>
     <sys:String x:Key="Str.Settings.TranslateTarget.Short.ZhHant">TC</sys:String>
@@ -1167,6 +1168,7 @@ mejora de imagen E · calidad de stream Q · velocidad [ / ] · pantalla complet
     <sys:String x:Key="Str.Settings.TranslateTarget.Short.Es">ES</sys:String>
     <sys:String x:Key="Str.Settings.TranslateTarget.Short.Ja">JA</sys:String>
     <sys:String x:Key="Str.Settings.TranslateTarget.Short.Ko">KO</sys:String>
+    <sys:String x:Key="Str.Settings.TranslateTarget.Short.Vi">VI</sys:String>
     <sys:String x:Key="Str.SourceLang.Auto">Auto</sys:String>
     <sys:String x:Key="Str.SourceLang.Ja">Japonés</sys:String>
     <sys:String x:Key="Str.SourceLang.Ko">Coreano</sys:String>

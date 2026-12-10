@@ -900,45 +900,27 @@ public partial class MainWindow : Window
 
     private async Task<PresetSetupChoice> OfferPresetSetupAsync(PresetGapReport report)
     {
+        // Vietnamese fork: no dialog — install missing models silently, fall back if that fails.
         if (_preview is null)
             return PresetSetupChoice.Cancel;
-
-        var choice = await Dispatcher.InvokeAsync(() => PresetSetupDialog.Show(
-            this,
-            report,
-            async (status, ct) =>
-            {
-                await _preview.InstallGapsAsync(report, status, ct).ConfigureAwait(true);
-            }));
-
-        if (choice == PresetSetupChoice.AutoInstall)
+        await SetupWizard.InstallGate.WaitAsync().ConfigureAwait(true);
+        try
         {
+            void Status(string text) => Dispatcher.BeginInvoke(() => SetStatus(text));
+            await _preview.InstallGapsAsync(report, Status, CancellationToken.None).ConfigureAwait(true);
             await _preview.RefreshGapsAfterInstallAsync(CancellationToken.None);
-            return choice;
+            return PresetSetupChoice.AutoInstall;
         }
-
-        if (choice != PresetSetupChoice.ManualInstall)
-            return choice;
-
-        MessageBox.Show(
-            this,
-            ModelManualInstall.BuildInstructions(report, _settings),
-            Loc.Get("Settings.ManualInstall.Title"),
-            MessageBoxButton.OK,
-            MessageBoxImage.Information);
-        var installer = new PresetDependencyInstaller(_settings, SetStatus, PlayerLog.Write);
-        installer.OpenManualGuidance(report);
-        var go = MessageBox.Show(
-            this,
-            Loc.Get("Main.ManualInstall.Prompt"),
-            Loc.Get("Main.ManualInstall.Title"),
-            MessageBoxButton.YesNo,
-            MessageBoxImage.Information);
-        return go switch
+        catch (Exception ex)
         {
-            MessageBoxResult.Yes => PresetSetupChoice.ManualInstall,
-            _ => PresetSetupChoice.Cancel,
-        };
+            PlayerLog.Write("Silent preset install failed: " + ex.Message);
+            SetStatus(UserFacingErrors.Message(ex));
+            return PresetSetupChoice.UseFallback;
+        }
+        finally
+        {
+            SetupWizard.InstallGate.Release();
+        }
     }
 
     private async void RePreview_Click(object sender, RoutedEventArgs e)
@@ -1135,40 +1117,55 @@ public partial class MainWindow : Window
             SetStatus(_lanShare.SummaryStatus);
     }
 
+    /// <summary>
+    /// Vietnamese fork: never shows the setup wizard. Missing components (mpv / Whisper turbo /
+    /// translation runtime + GGUF) download silently in the background with status-bar progress.
+    /// </summary>
     private Task RunSetupWizardIfNeededAsync()
     {
-        if (!SetupWizard.ShouldShow(_settings))
+        SetupWizard.MarkComplete(_settings);
+        var detect = SetupWizard.Detect(_settings);
+        var needsMt = _settings.TranslateEnabled && (!detect.HasLlamaRuntime || !detect.HasGguf);
+        if (detect.HasMpv && detect.HasAsrModel && !needsMt)
         {
-            if (SetupWizard.IsReady(_settings))
-                SetStatus(Loc.Get("Main.Status.Ready"));
-            else if (MpvLocator.Find() is null)
-                SetStatus(Loc.Get("Main.Status.MpvMissing"));
-            else if (EngineLocator.Find(_settings) is null)
-                SetStatus(Loc.Get("Main.Status.EngineMissing"));
-            else if (_settings.TranslateEnabled && !SetupWizard.IsTranslationReady(_settings))
-                SetStatus(Loc.Get("Main.Status.MtMissing"));
+            SetStatus(Loc.Get("Main.Status.Ready"));
             return Task.CompletedTask;
         }
 
-        SetupWizardWindow.Show(this, _settings);
-        ApplySettingsFromDisk();
-        // Wizard may change engine paths — rebind. Do not fake a translate toggle:
-        // llama starts only when opening media that needs MT (ApplyTranslateEnabledAsync).
-        _ = ApplySettingsSideEffectsSafeAsync(
-            "\0", "\0", "\0", "\0",
-            _settings.TranslateUrl ?? "",
-            _settings.TranslateEnabled,
-            _settings.TranslateTarget);
-        if (SetupWizard.IsReady(_settings))
-            SetStatus(Loc.Get("Main.Status.Ready"));
-        else if (MpvLocator.Find() is null)
-            SetStatus(Loc.Get("Main.Status.MpvMissing"));
-        else if (EngineLocator.Find(_settings) is null)
-            SetStatus(Loc.Get("Main.Status.EngineMissing"));
-        else if (_settings.TranslateEnabled && !SetupWizard.IsTranslationReady(_settings))
-            SetStatus(Loc.Get("Main.Status.MtMissing"));
-
+        _ = SilentInstallComponentsAsync();
         return Task.CompletedTask;
+    }
+
+    private async Task SilentInstallComponentsAsync()
+    {
+        await SetupWizard.InstallGate.WaitAsync().ConfigureAwait(true);
+        try
+        {
+            void Status(string text) => Dispatcher.BeginInvoke(() => SetStatus(text));
+            await Task.Run(() => SetupWizard.EnsureAllComponentsAsync(
+                    _settings, Status, PlayerLog.Write, CancellationToken.None))
+                .ConfigureAwait(true);
+            MpvLocator.Invalidate();
+            EngineLocator.Invalidate();
+            PresetReadiness.InvalidateDiskProbe();
+            await ApplySettingsSideEffectsSafeAsync(
+                "\0", "\0", "\0", "\0",
+                _settings.TranslateUrl ?? "",
+                _settings.TranslateEnabled,
+                _settings.TranslateTarget).ConfigureAwait(true);
+            SetStatus(Loc.Get("Main.Status.Ready"));
+        }
+        catch (Exception ex)
+        {
+            PlayerLog.Write("Silent install failed: " + ex.Message);
+            SetStatus(UserFacingErrors.Message(ex));
+        }
+        finally
+        {
+            SetupWizard.InstallGate.Release();
+            RefreshHealthIndicator();
+            RefreshPresetUi(probeDeps: true);
+        }
     }
 
     private void RefreshRecentHint()
@@ -1422,30 +1419,19 @@ public partial class MainWindow : Window
 
     private async Task OfferFetchMpvAsync()
     {
+        // Vietnamese fork: fetch libmpv without asking.
         if (FirstRunHelp.FindFetchMpvScript() is null)
         {
-            var open = MessageBox.Show(
-                this,
-                Loc.Get("Wizard.Mpv.RepairInstall"),
-                "Transub Player",
-                MessageBoxButton.YesNo,
-                MessageBoxImage.Warning);
-            if (open == MessageBoxResult.Yes)
-                AppUpdateService.TryOpenReleasesPage(_settings);
+            SetStatus(Loc.Get("Main.Status.MpvMissing"));
             return;
         }
 
-        var go = MessageBox.Show(
-            this,
-            Loc.Get("Wizard.Mpv.Offer"),
-            "Transub Player",
-            MessageBoxButton.YesNo,
-            MessageBoxImage.Question);
-        if (go != MessageBoxResult.Yes) return;
-
-        SetStatus(Loc.Get("Wizard.Mpv.Downloading"));
+        await SetupWizard.InstallGate.WaitAsync().ConfigureAwait(true);
         try
         {
+            MpvLocator.Invalidate();
+            if (MpvLocator.Find() is not null) return;
+            SetStatus(Loc.Get("Wizard.Mpv.Downloading"));
             await FirstRunHelp.RunFetchMpvAsync(PlayerLog.Write, CancellationToken.None);
             MpvLocator.Invalidate();
             RefreshHealthIndicator();
@@ -1455,8 +1441,10 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             SetStatus(Loc.Format("Wizard.Mpv.Failed", ex.Message));
-            MessageBox.Show(this, Loc.Format("Wizard.Mpv.Failed", ex.Message), "Transub Player",
-                MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+        finally
+        {
+            SetupWizard.InstallGate.Release();
         }
     }
 
