@@ -311,6 +311,8 @@ public sealed class AppSettings
     public bool SubBold { get; set; } = true;
     public int SubBorderSize { get; set; } = 2;
     public int SubMarginY { get; set; } = 36;
+    /// <summary>Semi-transparent black box behind subtitle text (mpv opaque-box). Default on in the Vietnamese build.</summary>
+    public bool SubBackgroundBox { get; set; } = true;
     /// <summary>Positive = subtitles appear later (mpv sub-delay).</summary>
     public double SubDelaySec { get; set; }
     /// <summary>Kept in sync with <see cref="SubtitleMode"/> ≠ off. Visibility is owned by display mode.</summary>
@@ -448,7 +450,7 @@ public sealed class AppSettings
         return fresh;
     }
 
-    private const string QuietViMigrationId = "vi-quiet-defaults-2";
+    private const string QuietViMigrationId = "vi-quiet-defaults-3";
 
     /// <summary>
     /// Vietnamese fork defaults: translate every video to Vietnamese, translation-only subtitles,
@@ -461,6 +463,17 @@ public sealed class AppSettings
         settings.AutoStartPreview = true;
         settings.SubtitleMode = "zh";
         settings.CheckUpdatesOnStartup = false;
+        // Pause on open until the first Vietnamese lines are ready, then play (no lag prompt).
+        settings.WaitForFirstZhBeforePlay = true;
+        settings.PlayImmediatelyOnOpen = false;
+        settings.WatchStrategy = TransubPlayer.Core.WatchStrategies.WaitForTranslation;
+        settings.WaitForZhMinutes = 1;
+        settings.AutoRestartAsrWhenLagging = true;
+        // Readable Vietnamese: full-diacritic font + black box behind the text.
+        if (string.IsNullOrWhiteSpace(settings.SubFont)
+            || string.Equals(settings.SubFont, "Microsoft YaHei", StringComparison.OrdinalIgnoreCase))
+            settings.SubFont = "Segoe UI";
+        settings.SubBackgroundBox = true;
         settings.DismissedTips ??= [];
         foreach (var id in UserTips.AllIds.Append(QuietViMigrationId))
         {
@@ -583,6 +596,7 @@ public sealed class AppSettings
         SceneToneIntensity = SceneToneIntensities.ToSetting(SceneToneIntensities.Parse(copy.SceneToneIntensity));
         SubFont = copy.SubFont;
         SubFontSize = copy.SubFontSize;
+        SubBackgroundBox = copy.SubBackgroundBox;
         SubBold = copy.SubBold;
         SubBorderSize = copy.SubBorderSize;
         SubMarginY = copy.SubMarginY;

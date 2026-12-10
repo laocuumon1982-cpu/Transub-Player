@@ -2291,7 +2291,9 @@ internal sealed class PreviewController : IDisposable
         }
 
         // Small gaps: let the linear job catch up. Large seeks / mid-file open: jump.
-        var significant = ready <= 0 ? Position >= 45 : gap >= 45;
+        // Vietnamese build: jump sooner so subtitles appear quickly after a seek (no prompt shown).
+        var jumpGap = TranslateTargets.IsVietnamese(_settings) ? 15 : 45;
+        var significant = ready <= 0 ? Position >= jumpGap : gap >= jumpGap;
         if (!significant)
         {
             _lagPastReadySinceUtc = null;
@@ -2299,9 +2301,10 @@ internal sealed class PreviewController : IDisposable
         }
 
         _lagPastReadySinceUtc ??= DateTime.UtcNow;
-        if ((DateTime.UtcNow - _lagPastReadySinceUtc.Value).TotalSeconds < 5)
+        var fast = TranslateTargets.IsVietnamese(_settings);
+        if ((DateTime.UtcNow - _lagPastReadySinceUtc.Value).TotalSeconds < (fast ? 2 : 5))
             return;
-        if ((DateTime.UtcNow - _lastAutoRestartUtc).TotalSeconds < 90)
+        if ((DateTime.UtcNow - _lastAutoRestartUtc).TotalSeconds < (fast ? 25 : 90))
             return;
         if (Interlocked.CompareExchange(ref _autoRestartBusy, 1, 0) != 0)
             return;
@@ -4347,7 +4350,8 @@ internal sealed class PreviewController : IDisposable
            && _settings.AutoStartPreview
            && WantsPreviewMt
            && WantsTranslatedDisplay
-           && !IsEnglishSource
+           // Vietnamese target: wait for English-audio films too (they still need translating).
+           && (!IsEnglishSource || TranslateTargets.IsVietnamese(_settings))
            && !_settings.PlayImmediatelyOnOpen;
 
     /// <summary>Translation timeline (seconds) required before unpausing on open.</summary>

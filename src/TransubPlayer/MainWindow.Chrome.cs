@@ -894,6 +894,15 @@ public partial class MainWindow
 
     private void ShowLagActionBar(double ready)
     {
+        // Vietnamese build: never ask — recognition jumps to the playhead automatically
+        // (AutoRestartAsrWhenLagging) and subtitles appear on their own.
+        if (TranslateTargets.IsVietnamese(_settings))
+        {
+            if (LagActionPopup.IsOpen)
+                LagActionPopup.IsOpen = false;
+            return;
+        }
+
         if (_preview?.HasResumeOffer == true)
         {
             if (LagActionPopup.IsOpen)

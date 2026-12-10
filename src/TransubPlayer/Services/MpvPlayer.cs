@@ -494,9 +494,37 @@ internal sealed class MpvPlayer : IDisposable
         _core.SetProperty("sub-bold", settings.SubBold);
         _core.SetProperty("sub-border-size", border);
         _core.SetProperty("sub-margin-y", margin);
+        ApplySubBox(settings, (k, v) => _core.TrySetProperty(k, v));
         SetSubDelay(settings.SubDelaySec);
         _core.SetProperty("osd-font", font);
         ReloadSubtitle();
+    }
+
+    /// <summary>
+    /// Black box behind subtitles: libass BorderStyle=3 (box colour = outline colour, padding = border size).
+    /// Applied to plain SRT/VTT and forced onto ASS styles so every subtitle gets it.
+    /// </summary>
+    private static void ApplySubBox(AppSettings settings, Action<string, string> set)
+    {
+        if (settings.SubBackgroundBox)
+        {
+            set("sub-border-style", "opaque-box");
+            set("sub-outline-color", "0.0/0.0/0.0/0.72");
+            set("sub-border-color", "0.0/0.0/0.0/0.72");
+            set("sub-outline-size", "4");
+            set("sub-border-size", "4");
+            set("sub-shadow-offset", "0");
+            set("sub-ass-override", "force");
+        }
+        else
+        {
+            set("sub-border-style", "outline-and-shadow");
+            set("sub-outline-color", "0.0/0.0/0.0/1.0");
+            set("sub-border-color", "0.0/0.0/0.0/1.0");
+            set("sub-outline-size", Math.Clamp(settings.SubBorderSize, 0, 8).ToString());
+            set("sub-border-size", Math.Clamp(settings.SubBorderSize, 0, 8).ToString());
+            set("sub-ass-override", "scale");
+        }
     }
 
     public void ApplyPlaybackSettings(AppSettings settings)
@@ -926,6 +954,7 @@ internal sealed class MpvPlayer : IDisposable
             core.SetOption("sub-margin-y", margin.ToString());
             core.SetOption("sub-delay", settings.SubDelaySec.ToString(System.Globalization.CultureInfo.InvariantCulture));
             core.SetOption("sub-color", "1.0/1.0/1.0/1.0");
+            ApplySubBox(settings, (k, v) => core.SetOption(k, v));
             core.SetOption("osd-font", font);
             core.SetOption("osd-font-size", "32");
             core.SetOption("osd-level", "1");
